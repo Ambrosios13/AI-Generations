@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧘 Yoga API - Kriya & Hatha Yoga</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6B4C9A;
+            --primary-light: #8B6BB5;
+            --primary-dark: #4A3370;
+            --secondary: #E8985E;
+            --accent: #50C878;
+            --bg: #F8F6F0;
+            --card-bg: #FFFFFF;
+            --text: #2D2D2D;
+            --text-light: #6B6B6B;
+            --kriya: #9B59B6;
+            --hatha: #E67E22;
+            --meditacao: #3498DB;
+            --pranayama: #27AE60;
+            --filosofia: #E74C3C;
+            --beneficios: #1ABC9C;
+            --shadow: 0 4px 20px rgba(0,0,0,0.08);
+            --shadow-hover: 0 8px 30px rgba(107,76,154,0.2);
+            --radius: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Decorativo */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            right: -20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(107,76,154,0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -30%;
+            left: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(232,152,94,0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 30px rgba(107,76,154,0.3);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 2rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .logo h1 {
+            font-family: 'Playfair Display', serif;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .logo span {
+            font-family: 'Poppins', sans-serif;
+            color: var(--secondary);
+            font-size: 0.85rem;
+            font-weight: 300;
+        }
+
+        /* Navegação */
+        nav {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        nav button {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: rgba(255,255,255,0.85);
+            padding: 0.6rem 1.2rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 400;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        nav button:hover, nav button.active {
+            background: white;
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        nav button.active {
+            box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Seções */
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 3rem 2rem;
+            background: linear-gradient(135deg, var(--card-bg) 0%, rgba(107,76,154,0.05) 100%);
+            border-radius: var(--radius);
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .hero h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .hero p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+
+        .hero-emoji {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        /* Estatísticas */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        /* Categorias Grid */
+        .categorias-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .categoria-btn {
+            background: var(--card-bg);
+            border: 2px solid transparent;
+            padding: 1.5rem 1rem;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .categoria-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .categoria-btn.kriya { border-color: var(--kriya); }
+        .categoria-btn.kriya:hover { background: var(--kriya); color: white; }
+        .categoria-btn.hatha { border-color: var(--hatha); }
+        .categoria-btn.hatha:hover { background: var(--hatha); color: white; }
+        .categoria-btn.meditacao { border-color: var(--meditacao); }
+        .categoria-btn.meditacao:hover { background: var(--meditacao); color: white; }
+        .categoria-btn.pranayama { border-color: var(--pranayama); }
+        .categoria-btn.pranayama:hover { background: var(--pranayama); color: white; }
+        .categoria-btn.filosofia { border-color: var(--filosofia); }
+        .categoria-btn.filosofia:hover { background: var(--filosofia); color: white; }
+        .categoria-btn.beneficios { border-color: var(--beneficios); }
+        .categoria-btn.beneficios:hover { background: var(--beneficios); color: white; }
+
+        .categoria-icon { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
+        .categoria-name { font-weight: 600; font-size: 0.95rem; }
+
+        /* Cards de Práticas */
+        .praticas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .pratica-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .pratica-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card-header {
+            padding: 1.5rem 1.5rem 1rem;
+            position: relative;
+        }
+
+        .card-category {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.75rem;
+        }
+
+        .card-category.kriya { background: rgba(155,89,182,0.15); color: var(--kriya); }
+        .card-category.hatha { background: rgba(230,126,34,0.15); color: var(--hatha); }
+        .card-category.meditacao { background: rgba(52,152,219,0.15); color: var(--meditacao); }
+        .card-category.pranayama { background: rgba(39,174,96,0.15); color: var(--pranayama); }
+
+        .card-difficulty {
+            float: right;
+            font-size: 0.75rem;
+            color: var(--text-light);
+            background: rgba(0,0,0,0.05);
+            padding: 0.2rem 0.6rem;
+            border-radius: 10px;
+        }
+
+        .card-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.25rem;
+            color: var(--primary-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .card-description {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .card-footer {
+            padding: 1rem 1.5rem;
+            background: rgba(107,76,154,0.03);
+            border-top: 1px solid rgba(107,76,154,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-time {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .card-beneficios-count {
+            font-size: 0.85rem;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .modal {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            max-width: 800px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            padding: 2rem 2rem 1rem;
+            position: sticky;
+            top: 0;
+            background: var(--card-bg);
+            z-index: 10;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-light);
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: var(--transition);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            background: rgba(0,0,0,0.05);
+            color: var(--text);
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        .detail-section {
+            margin-bottom: 2rem;
+        }
+
+        .detail-section h3 {
+            font-size: 1.1rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .detail-section li {
+            padding: 0.5rem 0 0.5rem 1.5rem;
+            position: relative;
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        .detail-section li::before {
+            content: '✦';
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+        }
+
+        .step-number {
+            display: inline-flex;
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+            gap: 10px;
+        }
+
+        /* Search */
+        .search-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 250px;
+            padding: 1rem 1.5rem;
+            border: 2px solid rgba(107,76,154,0.15);
+            border-radius: 50px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            transition: var(--transition);
+            background: var(--card-bg);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(107,76,154,0.1);
+        }
+
+        .search-select {
+            padding: 1rem 1.5rem;
+            border: 2px solid rgba(107,76,154,0.15);
+            border-radius: 50px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
+            background: var(--card-bg);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .search-select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 50px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(107,76,154,0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(107,76,154,0.1);
+            color: var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-random {
+            background: linear-gradient(135deg, var(--secondary), #D68945);
+            color: white;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(232,152,94,0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(232,152,94,0); }
+        }
+
+        /* Glossário */
+        .glossario-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .glossario-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border-left: 4px solid var(--primary);
+        }
+
+        .glossario-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .glossario-termo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .glossario-traducao {
+            font-size: 0.85rem;
+            color: var(--secondary);
+            font-style: italic;
+            margin-bottom: 0.75rem;
+        }
+
+        .glossario-desc {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* Benefícios */
+        .beneficio-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+            transition: var(--transition);
+        }
+
+        .beneficio-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .beneficio-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .beneficio-icon {
+            font-size: 2.5rem;
+        }
+
+        .beneficio-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem;
+            color: var(--primary);
+        }
+
+        .beneficio-study {
+            background: rgba(80,200,120,0.1);
+            border: 1px solid rgba(80,200,120,0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .beneficio-study strong {
+            color: var(--accent);
+            font-size: 0.85rem;
+        }
+
+        .beneficio-stp {
+            background: rgba(80,200,120,0.1);
+            border: 1px solid rgba(80,200,120,0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .beneficio-study strong {
+            color: var(--accent);
+            font-size: 0.85rem;
+        }
+
+        /* Quizz */
+        .quizz-container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .quizz-question {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+            transition: var(--transition);
+        }
+
+        .quizz-question.answered {
+            border: 2px solid var(--accent);
+        }
+
+        .quizz-question.correct {
+            border: 2px solid var(--accent);
+            background: rgba(80,200,120,0.05);
+        }
+
+        .quizz-question.wrong {
+            border: 2px solid #E74C3C;
+            background: rgba(231,76,60,0.05);
+        }
+
+        .quizz-number {
+            display: inline-block;
+            width: 35px;
+            height: 35px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 35px;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .quizz-question-text {
+            font-size: 1.1rem;
+            color: var(--text);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .quizz-options {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .quizz-option {
+            padding: 1rem 1.5rem;
+            border: 2px solid rgba(107,76,154,0.15);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+            background: var(--card-bg);
+            text-align: left;
+        }
+
+        .quizz-option:hover {
+            border-color: var(--primary);
+            background: rgba(107,76,154,0.05);
+        }
+
+        .quizz-option.selected {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: white;
+        }
+
+        .quizz-option.correct-answer {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: white;
+        }
+
+        .quizz-option.wrong-answer {
+            border-color: #E74C3C;
+            background: #E74C3C;
+            color: white;
+        }
+
+        .quizz-explanation {
+            background: rgba(107,76,154,0.05);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            display: none;
+        }
+
+        .quizz-explanation.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .quizz-result {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border-radius: var(--radius);
+            padding: 3rem 2rem;
+            text-align: center;
+            margin-top: 2rem;
+            display: none;
+        }
+
+        .quizz-result.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .quizz-score {
+            font-size: 4rem;
+            font-weight: 700;
+            margin: 1rem 0;
+        }
+
+        .quizz-score-label {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        /* Recursos */
+        .recurso-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1rem;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .recurso-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .recurso-icon {
+            font-size: 2.5rem;
+            flex-shrink: 0;
+        }
+
+        .recurso-info {
+            flex: 1;
+        }
+
+        .recurso-titulo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.15rem;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .recurso-autor {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+        }
+
+        .recurso-desc {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            line-height: 1.5;
+        }
+
+        .recurso-tag {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            background: rgba(107,76,154,0.1);
+            color: var(--primary);
+            border-radius: 8px;
+            font-size: 0.75rem;
+            margin-right: 0.25rem;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(107,76,154,0.2);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Mensagem */
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            color: var(--primary-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .section-subtitle {
+            color: var(--text-light);
+            margin-bottom: 2rem;
+        }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            nav {
+                justify-content: center;
+            }
+
+            nav button {
+                padding: 0.5rem 1rem;
+                font-size: 0.8rem;
+            }
+
+            .hero h2 {
+                font-size: 1.8rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            .praticas-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-body {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Scrollbar */
+        .modal::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .modal::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .modal::-webkit-scrollbar-thumb {
+            background: rgba(107,76,154,0.3);
+            border-radius: 4px;
+        }
+
+        .modal::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Tags */
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .tag {
+            padding: 0.2rem 0.6rem;
+            background: rgba(107,76,154,0.1);
+            color: var(--primary);
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <span class="logo-icon">🧘</span>
+                <div>
+                    <h1>Yoga API</h1>
+                    <span>Kriya & Hatha Yoga</span>
+                </div>
+            </div>
+            <nav>
+                <button class="active" onclick="showSection('home')">🏠 Início</button>
+                <button onclick="showSection('praticas')">📿 Práticas</button>
+                <button onclick="showSection('beneficios')">✨ Benefícios</button>
+                <button onclick="showSection('glossario')">📖 Glossário</button>
+                <button onclick="showSection('quizz')">❓ Quizz</button>
+                <button onclick="showSection('recursos')">📚 Recursos</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- HOME -->
+        <div id="home" class="section active">
+            <div class="hero">
+                <span class="hero-emoji">🕉️</span>
+                <h2>Bem-vindo ao Yoga API</h2>
+                <p>Explore o conhecimento ancestral do Yoga - desde as técnicas poderosas de Kriya até as posturas do Hatha Yoga</p>
+                <button class="btn btn-random" onclick="fetchPraticaAleatoria()">
+                    ✨ Prática Aleatória
+                </button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-icon">📿</div>
+                    <div class="stat-number" id="total-praticas">-</div>
+                    <div class="stat-label">Práticas</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">✨</div>
+                    <div class="stat-number" id="total-beneficios">-</div>
+                    <div class="stat-label">Benefícios</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📖</div>
+                    <div class="stat-number" id="total-termos">-</div>
+                    <div class="stat-label">Termos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📚</div>
+                    <div class="stat-number" id="total-recursos">-</div>
+                    <div class="stat-label">Recursos</div>
+                </div>
+            </div>
+
+            <h3 class="section-title">Categorias</h3>
+            <p class="section-subtitle">Escolha uma categoria para explorar</p>
+
+            <div class="categorias-grid">
+                <div class="categoria-btn kriya" onclick="showPraticasPorCategoria('kriya')">
+                    <span class="categoria-icon">🔮</span>
+                    <span class="categoria-name">Kriya Yoga</span>
+                </div>
+                <div class="categoria-btn hatha" onclick="showPraticasPorCategoria('hatha')">
+                    <span class="categoria-icon">☀️</span>
+                    <span class="categoria-name">Hatha Yoga</span>
+                </div>
+                <div class="categoria-btn meditacao" onclick="showPraticasPorCategoria('meditacao')">
+                    <span class="categoria-icon">🧘‍♀️</span>
+                    <span class="categoria-name">Meditação</span>
+                </div>
+                <div class="categoria-btn pranayama" onclick="showPraticasPorCategoria('pranayama')">
+                    <span class="categoria-icon">🌬️</span>
+                    <span class="categoria-name">Pranayama</span>
+                </div>
+                <div class="categoria-btn filosofia" onclick="showSection('glossario')">
+                    <span class="categoria-icon">📜</span>
+                    <span class="categoria-name">Filosofia</span>
+                </div>
+                <div class="categoria-btn beneficios" onclick="showSection('beneficios')">
+                    <span class="categoria-icon">💪</span>
+                    <span class="categoria-name">Benefícios</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRÁTICAS -->
+        <div id="praticas" class="section">
+            <h3 class="section-title">Práticas de Yoga</h3>
+            <p class="section-subtitle">Descubra técnicas, posturas e exercícios</p>
+
+            <div class="search-bar">
+                <input type="text" class="search-input" id="searchInput" placeholder="Buscar práticas..." onkeyup="debounceSearch()">
+                <select class="search-select" id="categoriaFilter" onchange="filterPraticas()">
+                    <option value="">Todas as categorias</option>
+                    <option value="kriya">Kriya Yoga</option>
+                    <option value="hatha">Hatha Yoga</option>
+                    <option value="meditacao">Meditação</option>
+                    <option value="pranayama">Pranayama</option>
+                </select>
+                <select class="search-select" id="dificuldadeFilter" onchange="filterPraticas()">
+                    <option value="">Todos os níveis</option>
+                    <option value="iniciante">Iniciante</option>
+                    <option value="intermediario">Intermediário</option>
+                    <option value="avançado">Avançado</option>
+                </select>
+            </div>
+
+            <div class="praticas-grid" id="praticasGrid">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Carregando práticas...
+                </div>
+            </div>
+        </div>
+
+        <!-- BENEFÍCIOS -->
+        <div id="beneficios" class="section">
+            <h3 class="section-title">Benefícios do Yoga</h3>
+            <p class="section-subtitle">Descubra os benefícios comprovados cientificamente</p>
+            <div id="beneficiosContainer">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Carregando benefícios...
+                </div>
+            </div>
+        </div>
+
+        <!-- GLOSSÁRIO -->
+        <div id="glossario" class="section">
+            <h3 class="section-title">Glossário Yôgico</h3>
+            <p class="section-subtitle">Conheça os termos fundamentais do Yoga</p>
+
+            <div class="search-bar">
+                <input type="text" class="search-input" id="glossarioSearch" placeholder="Buscar termo..." onkeyup="filterGlossario()">
+            </div>
+
+            <div class="glossario-grid" id="glossarioGrid">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Carregando glossário...
+                </div>
+            </div>
+        </div>
+
+        <!-- QUIZZ -->
+        <div id="quizz" class="section">
+            <h3 class="section-title">Quizz de Yoga</h3>
+            <p class="section-subtitle">Teste seus conhecimentos</p>
+
+            <div class="quizz-container">
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <button class="btn btn-primary" onclick="startQuizz()">🎯 Novo Quizz</button>
+                    <button class="btn btn-secondary" onclick="startQuizz('kriya')">🔮 Kriya</button>
+                    <button class="btn btn-secondary" onclick="startQuizz('hatha')">☀️ Hatha</button>
+                    <button class="btn btn-secondary" onclick="startQuizz('meditacao')">🧘 Meditação</button>
+                </div>
+
+                <div id="quizzContent"></div>
+                <div class="quizz-result" id="quizzResult">
+                    <h3>Resultado</h3>
+                    <div class="quizz-score" id="quizzScore">0%</div>
+                    <div class="quizz-score-label" id="quizzMessage"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RECURSOS -->
+        <div id="recursos" class="section">
+            <h3 class="section-title">Recursos de Estudo</h3>
+            <p class="section-subtitle">Livros e materiais para aprofundar seu conhecimento</p>
+
+            <div class="search-bar">
+                <input type="text" class="search-input" id="recursosSearch" placeholder="Buscar recursos..." onkeyup="filterRecursos()">
+                <select class="search-select" id="tipoFilter" onchange="filterRecursos()">
+                    <option value="">Todos os tipos</option>
+                    <option value="livro">Livros</option>
+                    <option value="artigo">Artigos</option>
+                    <option value="video">Vídeos</option>
+                    <option value="curso">Cursos</option>
+                </select>
+            </div>
+
+            <div id="recursosContainer">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Carregando recursos...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div>
+                    <div id="modalCategory" class="card-category"></div>
+                    <h2 id="modalTitle" style="font-family: 'Playfair Display', serif; color: var(--primary-dark);"></h2>
+                </div>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+
+        // ==================== NAVEGAÇÃO ====================
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            const navBtn = Array.from(document.querySelectorAll('nav button')).find(b =>
+                b.textContent.toLowerCase().includes(sectionId.substring(0, 4))
+            );
+            if (navBtn) navBtn.classList.add('active');
+
+            if (sectionId === 'home') loadHome();
+            if (sectionId === 'praticas') loadPraticas();
+            if (sectionId === 'beneficios') loadBeneficios();
+            if (sectionId === 'glossario') loadGlossario();
+            if (sectionId === 'recursos') loadRecursos();
+            if (sectionId === 'quizz') startQuizz();
+
+            window.scrollTo(0, 0);
+        }
+
+        // ==================== HOME ====================
+        async function loadHome() {
+            try {
+                const res = await fetch(`${API_BASE}/`);
+                const data = await res.json();
+                if (data.sucesso && data.dados) {
+                    document.getElementById('total-praticas').textContent = data.dados.total_praticas;
+                    document.getElementById('total-beneficios').textContent = data.dados.total_beneficios;
+                    document.getElementById('total-termos').textContent = data.dados.total_termos_glossario || '10';
+                    document.getElementById('total-recursos').textContent = data.dados.total_recursos || '5';
+                }
+            } catch (e) {
+                document.getElementById('total-praticas').textContent = '12';
+                document.getElementById('total-beneficios').textContent = '5';
+                document.getElementById('total-termos').textContent = '10';
+                document.getElementById('total-recursos').textContent = '5';
+            }
+        }
+
+        async function fetchPraticaAleatoria() {
+            try {
+                const res = await fetch(`${API_BASE}/praticas/aleatoria`);
+                const data = await res.json();
+                if (data.sucesso && data.dados) {
+                    openModal(data.dados);
+                }
+            } catch (e) {
+                console.error('Erro:', e);
+            }
+        }
+
+        // ==================== PRÁTICAS ====================
+        let allPraticas = [];
+
+        async function loadPraticas() {
+            const grid = document.getElementById('praticasGrid');
+            grid.innerHTML = '<div class="loading"><div class="loading-spinner"></div>Carregando práticas...</div>';
+
+            try {
+                const res = await fetch(`${API_BASE}/praticas?limite=20`);
+                const data = await res.json();
+                if (data.sucesso) {
+                    allPraticas = data.dados.praticas || [];
+                    renderPraticas(allPraticas);
+                }
+            } catch (e) {
+                grid.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⚠️</div><p>Erro ao carregar práticas. Verifique se a API está rodando.</p></div>';
+            }
+        }
+
+        function renderPraticas(praticas) {
+            const grid = document.getElementById('praticasGrid');
+            if (praticas.length === 0) {
+                grid.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔍</div><p>Nenhuma prática encontrada</p></div>';
+                return;
+            }
+
+            grid.innerHTML = praticas.map(p => `
+                <div class="pratica-card" onclick="openPraticaDetail(${p.id})">
+                    <div class="card-header">
+                        <span class="card-category ${p.categoria}">${p.categoria}</span>
+                        ${p.dificuldade ? `<span class="card-difficulty">${p.dificuldade}</span>` : ''}
+                        <h3 class="card-title">${p.nome}</h3>
+                        <p class="card-description">${p.descricao.substring(0, 120)}...</p>
+                    </div>
+                    <div class="card-footer">
+                        <span class="card-time">⏱️ ${p.tempo_sugerido || '?'}</span>
+                        <span class="card-beneficios-count">✦ ${p.beneficios ? p.beneficios.length : 0} benefícios</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function filterPraticas() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const categoria = document.getElementById('categoriaFilter').value;
+            const dificuldade = document.getElementById('dificuldadeFilter').value;
+
+            let praticas = allPraticas;
+
+            if (categoria) {
+                praticas = praticas.filter(p => p.categoria === categoria);
+            }
+
+            if (dificuldade) {
+                praticas = praticas.filter(p => p.dificuldade === dificuldade);
+            }
+
+            if (search) {
+                praticas = praticas.filter(p =>
+                    p.nome.toLowerCase().includes(search) ||
+                    p.descricao.toLowerCase().includes(search)
+                );
+            }
+
+            renderPraticas(praticas);
+        }
+
+        let searchTimeout;
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(filterPraticas, 300);
+        }
+
+        async function showPraticasPorCategoria(categoria) {
+            showSection('praticas');
+            document.getElementById('categoriaFilter').value = categoria;
+            filterPraticas();
+        }
+
+        async function openPraticaDetail(id) {
+            try {
+                const res = await fetch(`${API_BASE}/praticas/${id}`);
+                const data = await res.json();
+                if (data.sucesso && data.dados) {
+                    openModal(data.dados);
+                }
+            } catch (e) {
+                console.error('Erro:', e);
+            }
+        }
+
+        // ==================== MODAL ====================
+        function openModal(pratica) {
+            const overlay = document.getElementById('modalOverlay');
+            const categoryEl = document.getElementById('modalCategory');
+            const titleEl = document.getElementById('modalTitle');
+            const bodyEl = document.getElementById('modalBody');
+
+            categoryEl.className = `card-category ${pratica.categoria}`;
+            categoryEl.textContent = pratica.categoria;
+            titleEl.textContent = pratica.nome;
+
+            let html = `
+                <p style="color: var(--text-light); line-height: 1.8; margin-bottom: 2rem; font-size: 1.05rem;">
+                    ${pratica.descricao}
+                </p>
+            `;
+
+            if (pratica.dificuldade) {
+                html += `
+                    <div class="detail-section">
+                        <h3>⚡ Dificuldade</h3>
+                        <span class="card-difficulty" style="float:none; font-size: 0.9rem;">${pratica.dificuldade}</span>
+                    </div>
+                `;
+            }
+
+            if (pratica.tempo_sugerido) {
+                html += `
+                    <div class="detail-section">
+                        <h3>⏱️ Tempo Sugerido</h3>
+                        <p style="color: var(--text-light);">${pratica.tempo_sugerido}</p>
+                    </div>
+                `;
+            }
+
+            if (pratica.beneficios && pratica.beneficios.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>✨ Benefícios (${pratica.beneficios.length})</h3>
+                        <ul>
+                            ${pratica.beneficios.map(b => `<li>${b}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            if (pratica.passos && pratica.passos.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>📋 Passo a Passo</h3>
+                        ${pratica.passos.map((p, i) => `
+                            <div class="step-item">
+                                <span class="step-number">${i + 1}</span>
+                                <span>${p}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            if (pratica.dicas && pratica.dicas.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>💡 Dicas</h3>
+                        <ul>
+                            ${pratica.dicas.map(d => `<li>${d}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            bodyEl.innerHTML = html;
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('modalOverlay').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // ==================== BENEFÍCIOS ====================
+        async function loadBeneficios() {
+            const container = document.getElementById('beneficiosContainer');
+            container.innerHTML = '<div class="loading"><div class="loading-spinner"></div>Carregando benefícios...</div>';
+
+            try {
+                const res = await fetch(`${API_BASE}/beneficios`);
+                const data = await res.json();
+                if (data.sucesso && data.dados) {
+                    renderBeneficios(data.dados);
+                }
+            } catch (e) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⚠️</div><p>Erro ao carregar benefícios.</p></div>';
+            }
+        }
+
+        function renderBeneficios(beneficios) {
+            const container = document.getElementById('beneficiosContainer');
+            const icons = {
+                reducao: '🧘', melhora: '💪', flexibilidade: '🤸‍♂️',
+                saudacao: '❤️‍🔥', clareza: '🧠', estresse: '😌'
+            };
+
+            container.innerHTML = beneficios.map((b, i) => {
+                const keys = Object.keys(icons);
+                const icon = icons[keys[i % keys.length]] || '✨';
+                return `
+                    <div class="beneficio-card">
+                        <div class="beneficio-header">
+                            <span class="beneficio-icon">${icon}</span>
+                            <h4 class="beneficio-title">${b.titulo}</h4>
+                        </div>
+                        <p style="color: var(--text-light); line-height: 1.7;">${b.descricao}</p>
+                        <ul style="margin-top: 1rem;">
+                            ${b.detalhes.map(d => `<li>${d}</li>`).join('')}
+                        </ul>
+                        ${b.estudos_cientificos ? `
+                            <div class="beneficio-study">
+                                <strong>📚 Estudo Científico</strong>
+                                <p style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-light);">${b.estudos_cientificos}</p>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== GLOSSÁRIO ====================
+        let allGlossario = [];
+
+        async function loadGlossario() {
+            const grid = document.getElementById('glossarioGrid');
+            grid.innerHTML = '<div class="loading"><div class="loading-spinner"></div>Carregando glossário...</div>';
+
+            try {
+                const res = await fetch(`${API_BASE}/glossario`);
+                const data = await res.json();
+                if (data.sucesso) {
+                    allGlossario = data.dados || [];
+                    renderGlossario(allGlossario);
+                }
+            } catch (e) {
+                grid.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⚠️</div><p>Erro ao carregar glossário.</p></div>';
+            }
+        }
+
+        function renderGlossario(termos) {
+            const grid = document.getElementById('glossarioGrid');
+            if (termos.length === 0) {
+                grid.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔍</div><p>Nenhum termo encontrado</p></div>';
+                return;
+            }
+
+            grid.innerHTML = termos.map(t => `
+                <div class="glossario-card">
+                    <div class="glossario-termo">${t.termo}</div>
+                    <div class="glossario-traducao">${t.traducao}</div>
+                    <div class="glossario-desc">${t.descricao}</div>
+                    <div class="tags">
+                        <span class="tag">${t.categoria}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterGlossario() {
+            const search = document.getElementById('glossarioSearch').value.toLowerCase();
+            const filtered = allGlossario.filter(t =>
+                t.termo.toLowerCase().includes(search) ||
+                t.traducao.toLowerCase().includes(search) ||
+                t.descricao.toLowerCase().includes(search)
+            );
+            renderGlossario(filtered);
+        }
+
+        // ==================== QUIZZ ====================
+        let currentQuizz = [];
+        let userAnswers = [];
+
+        async function startQuizz(categoria = null) {
+            let url = `${API_BASE}/quizz?quantidade=5`;
+            if (categoria) url += `&categoria=${categoria}`;
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.sucesso && data.dados) {
+                    currentQuizz = data.dados.perguntas || [];
+                    userAnswers = new Array(currentQuizz.length).fill(null);
+                    renderQuizz();
+                }
+            } catch (e) {
+                document.getElementById('quizzContent').innerHTML = '<div class="empty-state"><div class="empty-state-icon">⚠️</div><p>Erro ao carregar quizz.</p></div>';
+            }
+
+            document.getElementById('quizzResult').classList.remove('show');
+        }
+
+        function renderQuizz() {
+            const content = document.getElementById('quizzContent');
+
+            if (currentQuizz.length === 0) {
+                content.innerHTML = '<div class="empty-state"><p>Nenhuma pergunta disponível</p></div>';
+                return;
+            }
+
+            content.innerHTML = currentQuizz.map((q, i) => `
+                <div class="quizz-question" id="quizz-${i}">
+                    <span class="quizz-number">${i + 1}</span>
+                    <div class="quizz-question-text">${q.pergunta}</div>
+                    <div class="quizz-options">
+                        ${q.alternativas.map((a, j) => `
+                            <button class="quizz-option" onclick="selectAnswer(${i}, ${j})" id="option-${i}-${j}">
+                                ${String.fromCharCode(65 + j)}) ${a}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div class="quizz-explanation" id="explanation-${i}">
+                        <strong>💡 Explicação:</strong> ${q.explicacao}
+                    </div>
+                </div>
+            `).join('') + `
+                <div style="text-align: center; margin-top: 2rem;">
+                    <button class="btn btn-primary" onclick="submitQuizz()" id="submitBtn">
+                        ✅ Verificar Respostas
+                    </button>
+                </div>
+            `;
+        }
+
+        function selectAnswer(questionIndex, optionIndex) {
+            userAnswers[questionIndex] = optionIndex;
+
+            // Remover seleção anterior
+            for (let j = 0; j < currentQuizz[questionIndex].alternativas.length; j++) {
+                document.getElementById(`option-${questionIndex}-${j}`).classList.remove('selected');
+            }
+            document.getElementById(`option-${questionIndex}-${optionIndex}`).classList.add('selected');
+        }
+
+        function submitQuizz() {
+            if (userAnswers.includes(null)) {
+                alert('Por favor, responda todas as perguntas!');
+                return;
+            }
+
+            let corretas = 0;
+
+            currentQuizz.forEach((q, i) => {
+                const questionEl = document.getElementById(`quizz-${i}`);
+                const explanationEl = document.getElementById(`explanation-${i}`);
+
+                // Mostrar resposta correta
+                for (let j = 0; j < q.alternativas.length; j++) {
+                    const optionEl = document.getElementById(`option-${i}-${j}`);
+                    optionEl.onclick = null;
+
+                    if (j === q.resposta_correta) {
+                        optionEl.classList.add('correct-answer');
+                    } else if (j === userAnswers[i] && j !== q.resposta_correta) {
+                        optionEl.classList.add('wrong-answer');
+                    }
+                }
+
+                if (userAnswers[i] === q.resposta_correta) {
+                    corretas++;
+                    questionEl.classList.add('correct');
+                } else {
+                    questionEl.classList.add('wrong');
+                }
+
+                explanationEl.classList.add('show');
+            });
+
+            const percentual = Math.round((corretas / currentQuizz.length) * 100);
+
+            const resultEl = document.getElementById('quizzResult');
+            const scoreEl = document.getElementById('quizzScore');
+            const msgEl = document.getElementById('quizzMessage');
+
+            scoreEl.textContent = `${percentual}%`;
+
+            if (percentual === 100) {
+                msgEl.textContent = '🏆 Perfeito! Você é um verdadeiro conhecedor do Yoga!';
+            } else if (percentual >= 80) {
+                msgEl.textContent = '🌟 Excelente! Você tem um grande conhecimento!';
+            } else if (percentual >= 60) {
+                msgEl.textContent = '👍 Bom trabalho! Continue estudando!';
+            } else if (percentual >= 40) {
+                msgEl.textContent = '📚 Continue praticando e estudando!';
+            } else {
+                msgEl.textContent = '🧘 Explore as práticas para aprender mais!';
+            }
+
+            resultEl.classList.add('show');
+            resultEl.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ==================== RECURSOS ====================
+        let allRecursos = [];
+
+        async function loadRecursos() {
+            const container = document.getElementById('recursosContainer');
+            container.innerHTML = '<div class="loading"><div class="loading-spinner"></div>Carregando recursos...</div>';
+
+            try {
+                const res = await fetch(`${API_BASE}/recursos`);
+                const data = await res.json();
+                if (data.sucesso) {
+                    allRecursos = data.dados || [];
+                    renderRecursos(allRecursos);
+                }
+            } catch (e) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⚠️</div><p>Erro ao carregar recursos.</p></div>';
+            }
+        }
+
+        function renderRecursos(recursos) {
+            const container = document.getElementById('recursosContainer');
+            if (recursos.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔍</div><p>Nenhum recurso encontrado</p></div>';
+                return;
+            }
+
+            const icons = {
+                livro: '📕',
+                artigo: '📄',
+                video: '🎬',
+                curso: '🎓'
+            };
+
+            container.innerHTML = recursos.map(r => `
+                <div class="recurso-card">
+                    <div class="recurso-icon">${icons[r.tipo] || '📚'}</div>
+                    <div class="recurso-info">
+                        <div class="recurso-titulo">${r.titulo}</div>
+                        <div class="recurso-autor">por ${r.autor} • ${r.tipo}</div>
+                        <div class="recurso-desc">${r.descricao}</div>
+                        <div class="tags">
+                            ${r.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterRecursos() {
+            const search = document.getElementById('recursosSearch').value.toLowerCase();
+            const tipo = document.getElementById('tipoFilter').value;
+
+            let recursos = allRecursos;
+
+            if (tipo) {
+                recursos = recursos.filter(r => r.tipo === tipo);
+            }
+
+            if (search) {
+                recursos = recursos.filter(r =>
+                    r.titulo.toLowerCase().includes(search) ||
+                    r.descricao.toLowerCase().includes(search) ||
+                    r.autor.toLowerCase().includes(search)
+                );
+            }
+
+            renderRecursos(recursos);
+        }
+
+        // ==================== INIT ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHome();
+        });
+    </script>
+</body>
+</html>
