@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labirinto de Guerra Druida</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { overflow:hidden; background:#05080a; font-family:Georgia,serif; color:#e6f0d8; user-select:none; }
+  canvas { display:block; }
+  #hud { position:fixed; inset:0; pointer-events:none; }
+  .bars { position:absolute; left:20px; bottom:20px; width:260px; }
+  .bar { height:16px; margin-top:8px; background:#0009; border:1px solid #fff3; border-radius:8px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:100%; }
+  #vida i { background:#c8463c; } #mana i { background:#4cbf7a; }
+  #skills { position:absolute; right:20px; bottom:20px; text-align:right; line-height:1.7; text-shadow:0 1px 3px #000; }
+  #status { position:absolute; left:20px; top:16px; font-size:18px; line-height:1.5; text-shadow:0 1px 3px #000; }
+  #mapa { position:absolute; right:16px; top:16px; border:1px solid #9c7; border-radius:6px; background:#000a; }
+  #mira { position:absolute; left:50%; top:50%; width:8px; height:8px; margin:-4px; border:2px solid #bfff9a; border-radius:50%; }
+  #aviso { position:absolute; width:100%; top:22%; text-align:center; font-size:26px; color:#ffe9a0; text-shadow:0 2px 6px #000; opacity:0; transition:opacity .4s; }
+  #dano { position:absolute; inset:0; box-shadow:inset 0 0 140px 40px #a00; opacity:0; }
+  #tela { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; background:#050a07dd; padding:20px; }
+  #tela h1 { font-size:42px; color:#a8e67a; }
+  #tela p { max-width:560px; line-height:1.6; }
+  #tela button { font:inherit; font-size:20px; padding:12px 34px; background:#2f5a2a; color:#fff; border:1px solid #a8e67a; border-radius:8px; cursor:pointer; }
+  table { border-collapse:collapse; text-align:left; } td { padding:2px 10px; } td:first-child { color:#ffe9a0; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="hud">
+  <div id="dano"></div><div id="mira"></div><div id="aviso"></div>
+  <div id="status"></div>
+  <canvas id="mapa" width="190" height="190"></canvas>
+  <div class="bars"><div class="bar" id="vida"><i></i></div><div class="bar" id="mana"><i></i></div></div>
+  <div id="skills"></div>
+</div>
+<div id="tela">
+  <h1 id="titulo">Labirinto de Guerra Druida</h1>
+  <p id="texto">A corrupção tomou o labirinto sagrado. Destrua os <b>totens corrompidos</b>, que invocam inimigos sem parar, e sobreviva à guerra.</p>
+  <table id="controles">
+    <tr><td>WASD</td><td>andar (Shift corre)</td></tr>
+    <tr><td>Mouse / ← →</td><td>olhar</td></tr>
+    <tr><td>Clique / Espaço</td><td>lançar espinhos</td></tr>
+    <tr><td>Q / botão direito</td><td>Fúria das Raízes (área, prende)</td></tr>
+    <tr><td>E</td><td>invocar Lobo Espiritual</td></tr>
+    <tr><td>Esc / P</td><td>pausar</td></tr>
+  </table>
+  <button id="botao">Entrar no labirinto</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const CELL = 4, WALL_H = 4.5, MAX_ENEMIES = 14;
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// ---------- cena ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a1512);
+scene.fog = new THREE.FogExp2(0x0a1512, 0.038);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 200);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+scene.add(new THREE.HemisphereLight(0x9fc8e0, 0x2a3a1c, 1.5));
+const moon = new THREE.DirectionalLight(0xbcd4ff, 0.9);
+moon.position.set(0.4, 1, 0.25);
+scene.add(moon);
+const lantern = new THREE.PointLight(0xc8ff9a, 18, 18, 1.6);
+camera.add(lantern);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- texturas procedurais ----------
+function texture(base, dots, repeat = 1) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  for (const [color, n, size] of dots) {
+    g.fillStyle = color;
+    for (let i = 0; i < n; i++) g.fillRect(rand(0, 128), rand(0, 128), rand(1, size), rand(1, size));
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat, repeat);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const wallMat = new THREE.MeshLambertMaterial({ map: texture('#4d554c', [['#3a403a', 90, 14], ['#6b7466', 120, 6], ['#3f6b2c', 160, 8], ['#5d8f3a', 70, 4]]) });
+const floorTex = texture('#27341f', [['#1c2617', 220, 8], ['#3d5a2a', 220, 4], ['#4a3b28', 60, 10]]);
+const floorMat = new THREE.MeshLambertMaterial({ map: floorTex });
+const mat = (color, emissive = 0x000000) => new THREE.MeshLambertMaterial({ color, emissive, flatShading: true });
+const M = {
+  bark: mat(0x5b3f24), leaf: mat(0x4f9a3a, 0x16340c), thorn: mat(0xbfff7a, 0x6fd02a),
+  verme: mat(0x7a2f6a, 0x25071f), bruto: mat(0x55503f), xama: mat(0x2e2a55, 0x0c0a22),
+  eye: mat(0xff5030, 0xff3010), curse: mat(0xc050ff, 0x9020e0), seed: mat(0xffd860, 0xc09000),
+  wolf: new THREE.MeshBasicMaterial({ color: 0x7affe0, transparent: true, opacity: 0.7 })
+};
+const G = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  ball: new THREE.IcosahedronGeometry(0.5, 0),
+  cone: new THREE.ConeGeometry(0.5, 1, 6),
+  cyl: new THREE.CylinderGeometry(0.4, 0.5, 1, 7)
+};
+function part(group, geo, material, sx, sy, sz, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(geo, material);
+  m.scale.set(sx, sy, sz); m.position.set(x, y, z);
+  group.add(m);
+  return m;
+}
+
+// cajado na mão
+const staff = new THREE.Group();
+part(staff, G.cyl, M.bark, 0.07, 0.9, 0.07);
+part(staff, G.ball, M.thorn, 0.17, 0.17, 0.17, 0, 0.52, 0);
+part(staff, G.cone, M.leaf, 0.12, 0.22, 0.05, 0.09, 0.42, 0).rotation.z = -0.9;
+staff.position.set(0.42, -0.42, -0.75);
+staff.rotation.set(-0.35, 0, 0.12);
+camera.add(staff);
+
+// ---------- áudio ----------
+let audio;
+function tone(freq, dur, type = 'sine', vol = 0.08, end = freq / 2) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30, end), t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(); o.stop(t + dur);
+}
+
+// ---------- labirinto ----------
+let size, grid, flow, seen, world, flowCell = -1;
+const isWall = (cx, cz) => cx < 0 || cz < 0 || cx >= size || cz >= size || grid[cz * size + cx] === 1;
+const toCell = v => Math.floor(v / CELL);
+const center = c => (c + 0.5) * CELL;
+
+function generateMaze(n) {
+  size = n;
+  grid = new Uint8Array(n * n).fill(1);
+  grid[n + 1] = 0;
+  const stack = [[1, 1]];
+  while (stack.length) {
+    const [x, z] = stack[stack.length - 1];
+    const next = [[2, 0], [-2, 0], [0, 2], [0, -2]]
+      .map(([dx, dz]) => [x + dx, z + dz, x + dx / 2, z + dz / 2])
+      .filter(([a, b]) => a > 0 && b > 0 && a < n - 1 && b < n - 1 && grid[b * n + a]);
+    if (!next.length) { stack.pop(); continue; }
+    const [a, b, mx, mz] = next[Math.random() * next.length | 0];
+    grid[mz * n + mx] = grid[b * n + a] = 0;
+    stack.push([a, b]);
+  }
+  // abre atalhos e clareiras para haver espaço de batalha
+  for (let z = 1; z < n - 1; z++) for (let x = 1; x < n - 1; x++)
+    if ((x + z) % 2 === 1 && Math.random() < 0.16) grid[z * n + x] = 0;
+  for (let i = 0; i < n / 3; i++) {
+    const x = 1 + (Math.random() * (n - 3) | 0), z = 1 + (Math.random() * (n - 3) | 0);
+    for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) grid[(z + dz) * n + x + dx] = 0;
+  }
+}
+
+function bfs(sx, sz) {
+  const d = new Int16Array(size * size).fill(-1), q = [sz * size + sx];
+  d[q[0]] = 0;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    for (const n of [c + 1, c - 1, c + size, c - size])
+      if (d[n] === -1 && !grid[n]) { d[n] = d[c] + 1; q.push(n); }
+  }
+  return d;
+}
+
+function buildWorld() {
+  if (world) {
+    scene.remove(world);
+    world.traverse(o => o.isInstancedMesh && o.dispose());
+  }
+  world = new THREE.Group();
+  scene.add(world);
+  const span = size * CELL;
+  floorTex.repeat.set(size, size);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(span, span), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(span / 2, 0, span / 2);
+  world.add(floor);
+
+  const walls = grid.reduce((a, v) => a + v, 0);
+  const inst = new THREE.InstancedMesh(G.box, wallMat, walls);
+  const bushes = new THREE.InstancedMesh(G.ball, M.leaf, walls * 2);
+  const dummy = new THREE.Object3D();
+  let w = 0, b = 0;
+  for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
+    if (!grid[z * size + x]) continue;
+    dummy.position.set(center(x), WALL_H / 2, center(z));
+    dummy.scale.set(CELL, WALL_H, CELL);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    inst.setMatrixAt(w++, dummy.matrix);
+    for (let i = 0; i < 2; i++) {
+      dummy.position.set(center(x) + rand(-1.4, 1.4), WALL_H, center(z) + rand(-1.4, 1.4));
+      dummy.scale.set(rand(1.4, 2.8), rand(0.8, 1.8), rand(1.4, 2.8));
+      dummy.rotation.set(rand(0, 3), rand(0, 3), 0);
+      dummy.updateMatrix();
+      bushes.setMatrixAt(b++, dummy.matrix);
+    }
+  }
+  world.add(inst, bushes);
+}
+
+// ---------- estado ----------
+const player = { x: 0, z: 0, yaw: 0, pitch: 0, hp: 100, mana: 100, shot: 0, roots: 0, hurt: 0 };
+let enemies = [], totems = [], shots = [], drops = [], fx = [], wolf = null;
+let mode = 'menu', level = 1, kills = 0, time = 0;
+
+function makeEnemy(type, x, z) {
+  const g = new THREE.Group();
+  const stats = {
+    verme: { hp: 32, speed: 3.8, dmg: 8, r: 0.55 },
+    bruto: { hp: 130, speed: 2.1, dmg: 22, r: 0.9 },
+    xama: { hp: 48, speed: 2.5, dmg: 11, r: 0.6 }
+  }[type];
+  if (type === 'verme') {
+    for (let i = 0; i < 3; i++) part(g, G.ball, M.verme, 1 - i * 0.22, 0.8 - i * 0.18, 1 - i * 0.22, 0, 0.5 - i * 0.07, -i * 0.5);
+    part(g, G.ball, M.eye, 0.14, 0.14, 0.14, -0.18, 0.62, 0.42);
+    part(g, G.ball, M.eye, 0.14, 0.14, 0.14, 0.18, 0.62, 0.42);
+  } else if (type === 'bruto') {
+    part(g, G.ball, M.bruto, 1.9, 1.7, 1.3, 0, 1.45, 0);
+    part(g, G.ball, M.bruto, 0.8, 0.8, 0.8, 0, 2.5, 0.2);
+    for (const s of [-1, 1]) {
+      part(g, G.cyl, M.bark, 0.5, 1.5, 0.5, s * 1.1, 1.2, 0.1).rotation.z = s * 0.25;
+      part(g, G.cyl, M.bark, 0.55, 0.8, 0.55, s * 0.45, 0.4, 0);
+      part(g, G.ball, M.eye, 0.16, 0.16, 0.16, s * 0.2, 2.55, 0.6);
+    }
+  } else {
+    part(g, G.cone, M.xama, 1.2, 1.9, 1.2, 0, 0.95, 0);
+    part(g, G.ball, M.bruto, 0.6, 0.6, 0.6, 0, 2.05, 0);
+    part(g, G.cyl, M.bark, 0.12, 2.2, 0.12, 0.7, 1.1, 0);
+    part(g, G.ball, M.curse, 0.35, 0.35, 0.35, 0.7, 2.35, 0);
+    for (const s of [-1, 1]) part(g, G.ball, M.eye, 0.12, 0.12, 0.12, s * 0.14, 2.1, 0.26);
+  }
+  g.position.set(x, 0, z);
+  world.add(g);
+  const boost = 1 + (level - 1) * 0.12;
+  enemies.push({ type, g, x, z, ...stats, hp: stats.hp * boost, cd: rand(0.5, 1.5), rooted: 0 });
+}
+
+function makeTotem(x, z) {
+  const g = new THREE.Group();
+  part(g, G.cyl, M.bruto, 1.3, 1, 1.3, 0, 0.5, 0);
+  part(g, G.box, M.bark, 0.8, 1, 0.8, 0, 1.5, 0).rotation.y = 0.5;
+  part(g, G.box, M.bruto, 1, 0.7, 1, 0, 2.3, 0);
+  const crystal = part(g, G.ball, M.curse, 0.9, 1.4, 0.9, 0, 3.4, 0);
+  for (const s of [-1, 1]) part(g, G.ball, M.eye, 0.2, 0.2, 0.2, s * 0.22, 2.35, 0.52);
+  const light = new THREE.PointLight(0xb040ff, 30, 16, 1.6);
+  light.position.y = 3.6;
+  g.add(light);
+  g.position.set(x, 0, z);
+  world.add(g);
+  totems.push({ g, crystal, light, x, z, r: 0.8, hp: 130 + level * 20, cd: rand(2, 5), alive: true });
+}
+
+function startLevel(n) {
+  level = n;
+  enemies = []; totems = []; shots = []; drops = []; fx = []; wolf = null;
+  generateMaze(Math.min(15 + (n - 1) * 2, 27));
+  buildWorld();
+  seen = new Uint8Array(size * size);
+  player.x = player.z = center(1);
+  player.hp = 100; player.mana = 100; player.pitch = 0;
+  player.shot = player.roots = player.hurt = 0;
+  player.yaw = isWall(2, 1) ? Math.PI : -Math.PI / 2;
+  flowCell = -1;
+  const dist = bfs(1, 1);
+  const free = [...dist.keys()].filter(i => dist[i] > size / 2).sort(() => Math.random() - 0.5);
+  const count = Math.min(2 + n, 7);
+  const spots = [];
+  for (const i of free) {
+    const x = i % size, z = i / size | 0;
+    if (spots.every(([a, c]) => Math.abs(a - x) + Math.abs(c - z) > size / 3)) spots.push([x, z]);
+    if (spots.length === count) break;
+  }
+  for (const [x, z] of spots) {
+    makeTotem(center(x), center(z));
+    makeEnemy('verme', center(x), center(z));
+    if (n > 1 || spots.length > 2) makeEnemy(Math.random() < 0.5 ? 'xama' : 'verme', center(x), center(z));
+  }
+  say(`Nível ${n}: destrua ${totems.length} totens corrompidos`);
+}
+
+let sayTimer;
+function say(text) {
+  const el = $('aviso');
+  el.textContent = text;
+  el.style.opacity = 1;
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => el.style.opacity = 0, 2600);
+}
+
+// ---------- colisão ----------
+function collide(o, r) {
+  const cx = toCell(o.x), cz = toCell(o.z);
+  for (let z = cz - 1; z <= cz + 1; z++) for (let x = cx - 1; x <= cx + 1; x++) {
+    if (!isWall(x, z)) continue;
+    const px = Math.max(x * CELL, Math.min(o.x, (x + 1) * CELL));
+    const pz = Math.max(z * CELL, Math.min(o.z, (z + 1) * CELL));
+    const dx = o.x - px, dz = o.z - pz, d = Math.hypot(dx, dz);
+    if (d < r && d > 0.0001) { o.x = px + dx / d * r; o.z = pz + dz / d * r; }
+  }
+}
+function pushOut(o, r, t) {
+  const dx = o.x - t.x, dz = o.z - t.z, d = Math.hypot(dx, dz), min = r + t.r;
+  if (d < min && d > 0.0001) { o.x = t.x + dx / d * min; o.z = t.z + dz / d * min; }
+}
+function sight(a, b) {
+  const d = Math.hypot(b.x - a.x, b.z - a.z), steps = Math.ceil(d * 3);
+  for (let i = 1; i < steps; i++)
+    if (isWall(toCell(a.x + (b.x - a.x) * i / steps), toCell(a.z + (b.z - a.z) * i / steps))) return false;
+  return true;
+}
+
+// ---------- efeitos ----------
+function burst(x, y, z, material, n = 10, speed = 5) {
+  for (let i = 0; i < n; i++) {
+    const m = part(world, G.ball, material, 0.18, 0.18, 0.18, x, y, z);
+    fx.push({ m, vx: rand(-speed, speed), vy: rand(0, speed), vz: rand(-speed, speed), life: rand(0.3, 0.7) });
+  }
+}
+
+// ---------- combate ----------
+function addShot(x, y, z, dx, dy, dz, friendly, dmg) {
+  const m = part(world, friendly ? G.cone : G.ball, friendly ? M.thorn : M.curse, friendly ? 0.16 : 0.45, friendly ? 0.7 : 0.45, friendly ? 0.16 : 0.45, x, y, z);
+  if (friendly) m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize());
+  const speed = friendly ? 30 : 11;
+  shots.push({ m, vx: dx * speed, vy: dy * speed, vz: dz * speed, friendly, dmg, life: 2.5 });
+}
+function shoot() {
+  if (player.shot > 0 || player.mana < 5) return;
+  player.shot = 0.25; player.mana -= 5;
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  addShot(player.x + d.x * 0.6, 1.72 + d.y * 0.6, player.z + d.z * 0.6, d.x, d.y, d.z, true, 18);
+  staff.position.z = -0.9;
+  tone(520, 0.12, 'triangle');
+}
+function roots() {
+  if (player.roots > 0 || player.mana < 35) return;
+  player.roots = 5; player.mana -= 35;
+  for (let i = 0; i < 40; i++) {
+    const a = i / 40 * Math.PI * 2, r = rand(1.5, 7);
+    const x = player.x + Math.cos(a) * r, z = player.z + Math.sin(a) * r;
+    if (isWall(toCell(x), toCell(z))) continue;
+    const m = part(world, G.cone, M.bark, 0.35, rand(0.8, 2), 0.35, x, 0.5, z);
+    m.rotation.set(rand(-0.5, 0.5), 0, rand(-0.5, 0.5));
+    fx.push({ m, vx: 0, vy: 0, vz: 0, life: 1.2, still: true });
+  }
+  for (const e of [...enemies]) if (Math.hypot(e.x - player.x, e.z - player.z) < 7.5 && sight(player, e)) {
+    e.rooted = 2.5; hitEnemy(e, 40);
+  }
+  for (const t of totems) if (t.alive && Math.hypot(t.x - player.x, t.z - player.z) < 7.5 && sight(player, t)) hitTotem(t, 40);
+  tone(110, 0.5, 'sawtooth', 0.12);
+}
+function summon() {
+  if (wolf || player.mana < 50) return;
+  player.mana -= 50;
+  const g = new THREE.Group();
+  part(g, G.box, M.wolf, 0.6, 0.6, 1.3, 0, 0.8, 0);
+  part(g, G.box, M.wolf, 0.45, 0.45, 0.55, 0, 1.2, 0.8);
+  for (const s of [-1, 1]) {
+    part(g, G.cone, M.wolf, 0.18, 0.3, 0.18, s * 0.15, 1.55, 0.75);
+    for (const f of [-0.45, 0.45]) part(g, G.box, M.wolf, 0.16, 0.55, 0.16, s * 0.2, 0.3, f);
+  }
+  part(g, G.cone, M.wolf, 0.2, 0.8, 0.2, 0, 1, -0.9).rotation.x = -1.9;
+  world.add(g);
+  wolf = { g, x: player.x, z: player.z, life: 20, cd: 0 };
+  burst(player.x, 1, player.z, M.wolf, 16);
+  tone(300, 0.7, 'sine', 0.12, 600);
+  say('O Lobo Espiritual atende ao chamado');
+}
+function hitEnemy(e, dmg) {
+  if (e.hp <= 0) return;
+  e.hp -= dmg;
+  burst(e.x, 1, e.z, M.eye, 4, 3);
+  if (e.hp > 0) return;
+  kills++;
+  world.remove(e.g);
+  enemies.splice(enemies.indexOf(e), 1);
+  burst(e.x, 1, e.z, M[e.type], 14);
+  tone(180, 0.2, 'square', 0.06);
+  if (Math.random() < 0.3) drops.push({ m: part(world, G.ball, M.seed, 0.4, 0.55, 0.4, e.x, 0.6, e.z), x: e.x, z: e.z });
+}
+function hitTotem(t, dmg) {
+  t.hp -= dmg;
+  burst(t.x, 2.5, t.z, M.curse, 4, 3);
+  if (t.hp > 0 || !t.alive) return;
+  t.alive = false;
+  t.light.intensity = 0;
+  world.remove(t.g);
+  burst(t.x, 2, t.z, M.curse, 45, 9);
+  tone(90, 0.9, 'sawtooth', 0.18);
+  const left = totems.filter(o => o.alive).length;
+  if (left) say(`Totem destruído! Restam ${left}`);
+  else show('Vitória!', `O nível ${level} foi purificado. Inimigos destruídos: ${kills}.`, 'Próximo labirinto', 'win');
+}
+function hurt(dmg) {
+  player.hp -= dmg;
+  player.hurt = 0.5;
+  tone(140, 0.15, 'sawtooth', 0.1);
+  if (player.hp <= 0 && mode === 'play')
+    show('Você caiu', `A floresta chora. Nível ${level}, ${kills} inimigos destruídos.`, 'Tentar de novo', 'dead');
+}
+
+// ---------- atualização ----------
+const keys = {};
+let firing = false;
+
+function updatePlayer(dt) {
+  player.yaw += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 2.6 * dt;
+  let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  let s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const len = Math.hypot(f, s) || 1;
+  const speed = (keys.ShiftLeft || keys.ShiftRight ? 9 : 6) * dt / len;
+  const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+  player.x += (-sin * f + cos * s) * speed;
+  player.z += (-cos * f - sin * s) * speed;
+  for (const t of totems) if (t.alive) pushOut(player, 0.6, t);
+  collide(player, 0.6);
+  camera.position.set(player.x, 1.8 + (f || s ? Math.sin(time * 10) * 0.05 : 0), player.z);
+  camera.rotation.set(player.pitch, player.yaw, 0);
+  player.mana = Math.min(100, player.mana + 13 * dt);
+  player.shot -= dt; player.roots -= dt; player.hurt -= dt;
+  staff.position.z += (-0.75 - staff.position.z) * Math.min(1, dt * 12);
+  if (firing || keys.Space) shoot();
+
+  const cx = toCell(player.x), cz = toCell(player.z);
+  if (cz * size + cx !== flowCell) { flowCell = cz * size + cx; flow = bfs(cx, cz); }
+  for (let z = cz - 2; z <= cz + 2; z++) for (let x = cx - 2; x <= cx + 2; x++)
+    if (x >= 0 && z >= 0 && x < size && z < size) seen[z * size + x] = 1;
+}
+
+function updateEnemies(dt) {
+  for (const e of enemies) {
+    const dist = Math.hypot(player.x - e.x, player.z - e.z);
+    const visible = dist < 28 && sight(e, player);
+    const wolfNear = wolf && Math.hypot(wolf.x - e.x, wolf.z - e.z) < 2;
+    e.cd -= dt; e.rooted -= dt;
+    let tx = player.x, tz = player.z, move = e.rooted <= 0;
+    if (!visible) {
+      const cx = toCell(e.x), cz = toCell(e.z), here = flow[cz * size + cx];
+      if (here < 0 || here > 14) move = false; // longe demais: espera
+      else for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const d = flow[(cz + dz) * size + cx + dx];
+        if (d >= 0 && d < here) { tx = center(cx + dx); tz = center(cz + dz); break; }
+      }
+    }
+    if (e.type === 'xama' && visible && dist < 14) {
+      move = move && dist < 5;
+      if (move) { tx = e.x * 2 - player.x; tz = e.z * 2 - player.z; } // recua
+      if (e.cd <= 0) {
+        e.cd = 2.2;
+        const dx = (player.x - e.x) / dist, dz = (player.z - e.z) / dist;
+        addShot(e.x + dx, 1.6, e.z + dz, dx, 0, dz, false, e.dmg);
+        tone(260, 0.25, 'square', 0.04);
+      }
+    } else if (dist < e.r + 1.1) {
+      move = false;
+      if (e.cd <= 0 && e.rooted <= 0) { e.cd = 1.2; hurt(e.dmg); }
+    }
+    const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz);
+    if (move && !wolfNear && d > 0.1) {
+      e.x += dx / d * e.speed * dt;
+      e.z += dz / d * e.speed * dt;
+    }
+    for (const o of enemies) if (o !== e) pushOut(e, e.r * 0.6, { x: o.x, z: o.z, r: o.r * 0.6 });
+    for (const t of totems) if (t.alive) pushOut(e, e.r, t);
+    collide(e, e.r);
+    e.g.position.set(e.x, move && !wolfNear ? Math.abs(Math.sin(time * 8 + e.r * 9)) * 0.12 : 0, e.z);
+    e.g.rotation.y = Math.atan2(visible ? player.x - e.x : dx, visible ? player.z - e.z : dz);
+  }
+
+  const alive = totems.filter(t => t.alive);
+  for (const t of alive) {
+    t.crystal.rotation.y += dt * 2;
+    t.crystal.position.y = 3.4 + Math.sin(time * 2 + t.x) * 0.2;
+    t.cd -= dt;
+    if (t.cd <= 0) {
+      t.cd = Math.max(5, 10 - level * 0.5);
+      if (enemies.length < MAX_ENEMIES && Math.hypot(t.x - player.x, t.z - player.z) < 30) {
+        const roll = Math.random();
+        makeEnemy(roll < 0.55 ? 'verme' : roll < 0.8 ? 'xama' : 'bruto', t.x + rand(-1.4, 1.4), t.z + rand(-1.4, 1.4));
+        burst(t.x, 1, t.z, M.curse, 10);
+      }
+    }
+  }
+}
+
+function updateWolf(dt) {
+  if (!wolf) return;
+  wolf.life -= dt; wolf.cd -= dt;
+  if (wolf.life <= 0) { burst(wolf.x, 1, wolf.z, M.wolf, 12); world.remove(wolf.g); wolf = null; return; }
+  let prey = null, best = 16;
+  for (const e of enemies) {
+    const d = Math.hypot(e.x - wolf.x, e.z - wolf.z);
+    if (d < best && sight(wolf, e)) { best = d; prey = e; }
+  }
+  const goal = prey || player;
+  let dx = goal.x - wolf.x, dz = goal.z - wolf.z, d = Math.hypot(dx, dz);
+  if (d > (prey ? 1.4 : 3)) {
+    wolf.x += dx / d * 10 * dt;
+    wolf.z += dz / d * 10 * dt;
+  } else if (prey && wolf.cd <= 0) {
+    wolf.cd = 0.6;
+    hitEnemy(prey, 22);
+  }
+  if (!prey && (d > 14 || !sight(wolf, player))) { wolf.x = player.x; wolf.z = player.z; }
+  collide(wolf, 0.4);
+  wolf.g.position.set(wolf.x, 0, wolf.z);
+  wolf.g.rotation.y = Math.atan2(dx, dz);
+}
+
+function updateShots(dt) {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i], p = s.m.position;
+    s.life -= dt;
+    let dead = s.life <= 0;
+    const steps = 4;
+    for (let k = 0; k < steps && !dead; k++) {
+      p.x += s.vx * dt / steps; p.y += s.vy * dt / steps; p.z += s.vz * dt / steps;
+      if (p.y < 0 || (p.y < WALL_H && isWall(toCell(p.x), toCell(p.z)))) { dead = true; break; }
+      if (s.friendly) {
+        const e = enemies.find(e => Math.hypot(e.x - p.x, e.z - p.z) < e.r + 0.25 && p.y < (e.type === 'verme' ? 1.7 : 3));
+        const t = !e && totems.find(t => t.alive && Math.hypot(t.x - p.x, t.z - p.z) < 1 && p.y < 4.3);
+        if (e) hitEnemy(e, s.dmg); else if (t) hitTotem(t, s.dmg);
+        dead = !!(e || t);
+      } else if (Math.hypot(player.x - p.x, player.z - p.z) < 0.7) {
+        hurt(s.dmg); dead = true;
+      }
+    }
+    if (dead) {
+      burst(p.x, p.y, p.z, s.friendly ? M.leaf : M.curse, 3, 2);
+      world.remove(s.m);
+      shots.splice(i, 1);
+    }
+  }
+}
+
+function updateExtras(dt) {
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i];
+    d.m.rotation.y += dt * 3;
+    if (Math.hypot(d.x - player.x, d.z - player.z) < 1.4 && player.hp < 100) {
+      player.hp = Math.min(100, player.hp + 22);
+      tone(660, 0.3, 'sine', 0.1, 990);
+      world.remove(d.m);
+      drops.splice(i, 1);
+    }
+  }
+  for (let i = fx.length - 1; i >= 0; i--) {
+    const p = fx[i];
+    p.life -= dt;
+    if (!p.still) {
+      p.vy -= 12 * dt;
+      p.m.position.x += p.vx * dt;
+      p.m.position.y = Math.max(0.05, p.m.position.y + p.vy * dt);
+      p.m.position.z += p.vz * dt;
+    }
+    if (p.life <= 0) { world.remove(p.m); fx.splice(i, 1); }
+  }
+}
+
+function update(dt) {
+  time += dt;
+  updatePlayer(dt);
+  updateEnemies(dt);
+  updateWolf(dt);
+  updateShots(dt);
+  updateExtras(dt);
+}
+
+// ---------- HUD ----------
+const map = $('mapa').getContext('2d');
+function drawHud() {
+  $('vida').firstChild.style.width = Math.max(0, player.hp) + '%';
+  $('mana').firstChild.style.width = player.mana + '%';
+  $('dano').style.opacity = Math.max(0, player.hurt) * 2;
+  $('status').innerHTML = `Nível ${level}<br>Totens: ${totems.filter(t => t.alive).length}/${totems.length}<br>Abates: ${kills}`;
+  const r = player.roots > 0 ? `${player.roots.toFixed(1)}s` : '35 mana';
+  $('skills').innerHTML = `[Q] Raízes: ${r}<br>[E] Lobo: ${wolf ? wolf.life.toFixed(0) + 's' : '50 mana'}`;
+
+  const k = 190 / size;
+  map.clearRect(0, 0, 190, 190);
+  for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
+    if (!seen[z * size + x]) continue;
+    map.fillStyle = grid[z * size + x] ? '#4c6a3c' : '#17211a';
+    map.fillRect(x * k, z * k, k + 0.5, k + 0.5);
+  }
+  const dot = (o, color, radius) => {
+    map.fillStyle = color;
+    map.beginPath(); map.arc(o.x / CELL * k, o.z / CELL * k, radius, 0, 7); map.fill();
+  };
+  for (const t of totems) if (t.alive) dot(t, '#c460ff', 4.5);
+  for (const e of enemies) if (seen[toCell(e.z) * size + toCell(e.x)]) dot(e, '#ff5040', 2.5);
+  if (wolf) dot(wolf, '#7affe0', 3);
+  dot(player, '#fff', 3.5);
+  map.strokeStyle = '#fff';
+  map.beginPath();
+  const px = player.x / CELL * k, pz = player.z / CELL * k;
+  map.moveTo(px, pz);
+  map.lineTo(px - Math.sin(player.yaw) * 10, pz - Math.cos(player.yaw) * 10);
+  map.stroke();
+}
+
+// ---------- telas e controles ----------
+function show(title, text, button, next) {
+  mode = next;
+  firing = false;
+  document.exitPointerLock();
+  $('titulo').textContent = title;
+  $('texto').textContent = text;
+  $('botao').textContent = button;
+  $('controles').style.display = next === 'pause' ? '' : 'none';
+  $('tela').style.display = 'flex';
+}
+function lock() {
+  // alguns navegadores embutidos recusam a captura; o jogo segue com arrastar e setas
+  try { renderer.domElement.requestPointerLock()?.catch(() => {}); } catch {}
+}
+$('botao').onclick = () => {
+  audio ??= new AudioContext();
+  if (mode === 'menu' || mode === 'dead') { kills = 0; startLevel(mode === 'dead' ? level : 1); }
+  else if (mode === 'win') startLevel(level + 1);
+  mode = 'play';
+  $('tela').style.display = 'none';
+  $('botao').blur();
+  lock();
+};
+const pause = () => { if (mode === 'play') show('Pausa', 'A guerra espera por você.', 'Continuar', 'pause'); };
+addEventListener('keydown', e => {
+  if (mode !== 'play') return;
+  keys[e.code] = true;
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === 'KeyQ') roots();
+  if (e.code === 'KeyE') summon();
+  if (e.code === 'KeyP' || e.code === 'Escape') pause();
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; firing = false; });
+let wasLocked = false;
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement) wasLocked = true;
+  else if (wasLocked) { wasLocked = false; pause(); }
+});
+renderer.domElement.addEventListener('mousedown', e => {
+  if (mode !== 'play') return;
+  if (e.button === 2) roots();
+  else { firing = true; if (!document.pointerLockElement) lock(); shoot(); }
+});
+addEventListener('mouseup', () => firing = false);
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('mousemove', e => {
+  if (mode !== 'play' || !(document.pointerLockElement || e.buttons)) return;
+  player.yaw -= e.movementX * 0.0024;
+  player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - e.movementY * 0.0024));
+});
+
+// ---------- laço principal ----------
+startLevel(1);
+updatePlayer(0);
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (mode === 'play') update(dt);
+  drawHud();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
